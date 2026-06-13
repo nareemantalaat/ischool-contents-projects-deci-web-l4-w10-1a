@@ -1,0 +1,793 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Vulnerability Detective — iSchool Cybersecurity Activity</title>
+<meta name="description" content="An interactive cybersecurity activity where students act as vulnerability detectives, classifying risks and suggesting fixes."/>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@600;700;800;900&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet"/>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+
+:root{
+  --blue:#1A8FE3; --blue-dk:#1270BE; --blue-lt:#E8F4FD;
+  --yellow:#FFC107; --yel-dk:#E5A800; --yel-lt:#FFF8E1;
+  --orange:#FF6B2B;
+  --red:#E53935; --red-lt:#FDECEA;
+  --green:#2E9E5B; --green-lt:#EDF7F0;
+  --purple:#6C3FC5; --purple-lt:#F0EBFF;
+  --bg:#F4F8FF; --surface:#FFFFFF; --border:#D0E5F7;
+  --text:#0D2340; --text-md:#3A5A78; --text-lt:#7A98B5;
+  --shadow:rgba(26,143,227,0.12);
+  --risk-low:#2E9E5B; --risk-med:#FF6B2B; --risk-high:#E53935;
+}
+
+body{
+  font-family:'Inter',sans-serif;
+  background:var(--bg); color:var(--text);
+  min-height:100vh; display:flex; flex-direction:column;
+  align-items:center; overflow-x:hidden;
+  padding-bottom:40px;
+}
+
+body::before{
+  content:''; position:fixed; inset:0; z-index:0;
+  background-image:radial-gradient(circle,rgba(26,143,227,0.09) 1px,transparent 1px);
+  background-size:28px 28px; pointer-events:none;
+}
+
+.screen{position:relative;z-index:1;width:100%;max-width:780px;padding:24px 20px;}
+.hidden{display:none!important;}
+
+/* ======= iSchool Logo SVG ======= */
+.logo-wrap{display:flex;align-items:center;justify-content:center;margin-bottom:8px;}
+.logo-wrap svg{height:52px;animation:floatY 3.5s ease-in-out infinite;}
+@keyframes floatY{0%,100%{transform:translateY(0)}50%{transform:translateY(-7px)}}
+
+/* ======= INTRO SCREEN ======= */
+#screen-intro{text-align:center;padding-top:36px;}
+.badge-intro{
+  display:inline-flex;align-items:center;gap:8px;
+  background:var(--blue-lt);border:2px solid var(--border);
+  border-radius:50px;padding:6px 16px;margin-bottom:20px;
+  font-size:0.78rem;font-weight:700;color:var(--blue);letter-spacing:1.5px;
+  text-transform:uppercase;
+}
+.badge-intro .dot{width:8px;height:8px;border-radius:50%;background:var(--blue);animation:blink 1.2s ease-in-out infinite;}
+@keyframes blink{0%,100%{opacity:1;}50%{opacity:0.3;}}
+
+.game-title{
+  font-family:'Nunito',sans-serif;font-size:clamp(2rem,5vw,3rem);font-weight:900;
+  color:var(--text);line-height:1.1;margin-bottom:8px;
+}
+.game-title span{color:var(--blue);}
+.game-sub{color:var(--text-md);font-size:1rem;font-weight:500;margin-bottom:32px;line-height:1.6;}
+
+.intro-cards{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin:28px 0;}
+.icard{
+  background:var(--surface);border:2px solid var(--border);border-radius:18px;
+  padding:20px 14px;text-align:center;box-shadow:0 3px 16px var(--shadow);
+  transition:transform 0.2s;
+}
+.icard:hover{transform:translateY(-4px);}
+.icard .ic-icon{font-size:2rem;margin-bottom:10px;display:block;}
+.icard .ic-title{font-family:'Nunito',sans-serif;font-size:0.9rem;font-weight:800;color:var(--blue);margin-bottom:6px;}
+.icard .ic-desc{font-size:0.78rem;color:var(--text-md);line-height:1.5;}
+
+.role-box{
+  background:linear-gradient(135deg,var(--blue-lt),var(--yel-lt));
+  border:2px solid var(--border);border-radius:18px;padding:20px 24px;
+  margin:20px 0;text-align:left;
+}
+.role-box p{font-size:0.9rem;color:var(--text-md);line-height:1.7;font-weight:500;}
+.role-box strong{color:var(--blue);}
+
+.btn-primary{
+  background:var(--blue);color:white;border:none;border-radius:50px;
+  padding:15px 56px;font-size:1.05rem;font-weight:700;
+  font-family:'Inter',sans-serif;cursor:pointer;
+  box-shadow:0 6px 24px rgba(26,143,227,0.35);transition:all 0.25s;
+  display:inline-block;
+}
+.btn-primary:hover{background:var(--blue-dk);transform:translateY(-3px);box-shadow:0 10px 32px rgba(26,143,227,0.45);}
+
+/* ======= PROGRESS BAR ======= */
+.progress-wrap{margin-bottom:24px;}
+.progress-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;}
+.progress-label{font-family:'Nunito',sans-serif;font-size:0.85rem;font-weight:800;color:var(--blue);}
+.progress-count{font-family:'Nunito',sans-serif;font-size:0.85rem;font-weight:800;color:var(--text-md);}
+.progress-bar-bg{height:8px;background:var(--border);border-radius:50px;overflow:hidden;}
+.progress-bar-fill{height:100%;background:linear-gradient(90deg,var(--blue),var(--yellow));border-radius:50px;transition:width 0.5s cubic-bezier(0.34,1.56,0.64,1);}
+
+/* ======= SITUATION CARD ======= */
+#screen-game{padding-top:28px;}
+
+.situation-card{
+  background:var(--surface);border:2px solid var(--border);border-radius:22px;
+  padding:28px 28px 24px;box-shadow:0 6px 28px var(--shadow);
+  margin-bottom:20px;animation:slideIn 0.4s cubic-bezier(0.34,1.56,0.64,1);
+}
+@keyframes slideIn{from{opacity:0;transform:translateY(20px) scale(0.97)}to{opacity:1;transform:translateY(0) scale(1)}}
+
+.sit-header{display:flex;align-items:center;gap:14px;margin-bottom:18px;}
+.sit-num{
+  width:48px;height:48px;border-radius:14px;background:var(--blue);color:white;
+  display:flex;align-items:center;justify-content:center;
+  font-family:'Nunito',sans-serif;font-size:1.2rem;font-weight:900;flex-shrink:0;
+}
+.sit-meta{}
+.sit-eyebrow{font-size:0.7rem;font-weight:700;color:var(--blue);letter-spacing:2px;text-transform:uppercase;margin-bottom:3px;}
+.sit-title{font-family:'Nunito',sans-serif;font-size:1.05rem;font-weight:800;color:var(--text);}
+
+.sit-body{
+  background:var(--blue-lt);border-left:4px solid var(--blue);border-radius:12px;
+  padding:16px 18px;font-size:0.95rem;color:var(--text);line-height:1.7;
+  font-weight:500;margin-bottom:22px;
+}
+
+/* Step sections */
+.step-section{margin-bottom:20px;}
+.step-label{
+  font-family:'Nunito',sans-serif;font-size:0.78rem;font-weight:800;color:var(--text-md);
+  letter-spacing:1.5px;text-transform:uppercase;margin-bottom:10px;
+  display:flex;align-items:center;gap:8px;
+}
+.step-label .step-num{
+  width:20px;height:20px;border-radius:50%;background:var(--blue);color:white;
+  display:flex;align-items:center;justify-content:center;font-size:0.65rem;font-weight:800;flex-shrink:0;
+}
+
+/* Risk buttons */
+.risk-btns{display:flex;gap:10px;flex-wrap:wrap;}
+.risk-btn{
+  flex:1;min-width:110px;padding:13px 16px;border-radius:14px;border:2.5px solid;
+  font-family:'Nunito',sans-serif;font-size:0.9rem;font-weight:800;cursor:pointer;
+  transition:all 0.2s;background:white;
+  display:flex;align-items:center;justify-content:center;gap:8px;
+}
+.risk-btn.low{border-color:var(--risk-low);color:var(--risk-low);}
+.risk-btn.low:hover,.risk-btn.low.selected{background:var(--green-lt);box-shadow:0 0 0 3px rgba(46,158,91,0.2);}
+.risk-btn.med{border-color:var(--risk-med);color:var(--risk-med);}
+.risk-btn.med:hover,.risk-btn.med.selected{background:#FFF0E8;box-shadow:0 0 0 3px rgba(255,107,43,0.2);}
+.risk-btn.high{border-color:var(--risk-high);color:var(--risk-high);}
+.risk-btn.high:hover,.risk-btn.high.selected{background:var(--red-lt);box-shadow:0 0 0 3px rgba(229,57,53,0.2);}
+.risk-btn .rb-icon{font-size:1.1rem;}
+
+/* Fix options */
+.fix-options{display:flex;flex-direction:column;gap:8px;}
+.fix-opt{
+  padding:12px 16px;border-radius:12px;border:2px solid var(--border);
+  font-size:0.9rem;color:var(--text-md);cursor:pointer;font-weight:500;
+  transition:all 0.2s;background:white;text-align:left;
+}
+.fix-opt:hover{border-color:var(--blue);color:var(--text);background:var(--blue-lt);}
+.fix-opt.selected{border-color:var(--blue);background:var(--blue-lt);color:var(--text);}
+
+.btn-submit{
+  width:100%;background:var(--blue);color:white;border:none;border-radius:14px;
+  padding:15px;font-size:1rem;font-weight:700;font-family:'Inter',sans-serif;
+  cursor:pointer;box-shadow:0 4px 18px rgba(26,143,227,0.3);transition:all 0.2s;
+  margin-top:6px;
+}
+.btn-submit:hover{background:var(--blue-dk);transform:translateY(-2px);}
+.btn-submit:disabled{opacity:0.4;cursor:not-allowed;transform:none;}
+
+/* ======= FEEDBACK PANEL ======= */
+.feedback-panel{
+  border-radius:18px;padding:22px 24px;margin-bottom:20px;
+  border:2.5px solid;animation:popIn 0.4s cubic-bezier(0.34,1.56,0.64,1);
+  display:none;
+}
+@keyframes popIn{from{opacity:0;transform:scale(0.92)}to{opacity:1;transform:scale(1)}}
+.feedback-panel.correct{background:var(--green-lt);border-color:var(--green);}
+.feedback-panel.wrong{background:var(--red-lt);border-color:var(--red);}
+.feedback-panel.show{display:block;}
+
+.fb-header{display:flex;align-items:center;gap:12px;margin-bottom:14px;}
+.fb-icon{width:40px;height:40px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:1.3rem;flex-shrink:0;}
+.fb-icon.c{background:rgba(46,158,91,0.2);}
+.fb-icon.w{background:rgba(229,57,53,0.2);}
+.fb-title{font-family:'Nunito',sans-serif;font-size:1.1rem;font-weight:900;}
+.fb-title.c{color:var(--green);}
+.fb-title.w{color:var(--red);}
+
+.fb-answer{background:rgba(255,255,255,0.7);border-radius:12px;padding:14px 16px;margin-bottom:12px;}
+.fb-answer .fa-lbl{font-size:0.7rem;font-weight:700;color:var(--text-lt);text-transform:uppercase;letter-spacing:1.5px;margin-bottom:6px;}
+.fb-answer .fa-val{font-size:0.9rem;color:var(--text);font-weight:600;line-height:1.55;}
+.fa-risk{display:inline-flex;align-items:center;gap:6px;padding:4px 12px;border-radius:50px;font-size:0.82rem;font-weight:700;}
+.fa-risk.low{background:var(--green-lt);color:var(--green);}
+.fa-risk.med{background:#FFF0E8;color:var(--risk-med);}
+.fa-risk.high{background:var(--red-lt);color:var(--red);}
+
+.points-badge{
+  display:inline-flex;align-items:center;gap:6px;padding:5px 14px;border-radius:50px;
+  font-family:'Nunito',sans-serif;font-size:0.85rem;font-weight:800;
+  background:var(--yel-lt);color:var(--yel-dk);border:1.5px solid var(--yellow);
+}
+
+.btn-next{
+  width:100%;background:var(--blue);color:white;border:none;border-radius:14px;
+  padding:14px;font-size:0.95rem;font-weight:700;font-family:'Inter',sans-serif;
+  cursor:pointer;box-shadow:0 4px 18px rgba(26,143,227,0.3);transition:all 0.2s;
+  margin-top:4px;
+}
+.btn-next:hover{background:var(--blue-dk);transform:translateY(-2px);}
+
+/* ======= RESULTS SCREEN ======= */
+#screen-results{text-align:center;padding-top:36px;}
+
+.result-badge-wrap{margin-bottom:28px;}
+.result-icon{
+  width:90px;height:90px;border-radius:50%;display:flex;align-items:center;justify-content:center;
+  font-size:2.8rem;margin:0 auto 16px;
+  background:linear-gradient(135deg,var(--blue-lt),var(--yel-lt));
+  border:3px solid var(--yellow);
+  animation:popIn 0.5s cubic-bezier(0.34,1.56,0.64,1);
+}
+.result-rank{font-family:'Nunito',sans-serif;font-size:1.7rem;font-weight:900;color:var(--text);margin-bottom:6px;}
+.result-rank span{color:var(--blue);}
+.result-sub{color:var(--text-md);font-size:0.95rem;font-weight:500;margin-bottom:24px;}
+
+.score-display{
+  background:var(--blue);color:white;border-radius:20px;padding:22px;margin-bottom:22px;
+  display:flex;align-items:center;justify-content:center;gap:24px;
+}
+.score-num{font-family:'Nunito',sans-serif;font-size:4rem;font-weight:900;line-height:1;}
+.score-label{text-align:left;}
+.score-label .sl-main{font-family:'Nunito',sans-serif;font-size:1rem;font-weight:800;opacity:0.9;}
+.score-label .sl-sub{font-size:0.78rem;opacity:0.7;margin-top:2px;}
+
+.summary-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:24px;}
+.sum-card{
+  background:var(--surface);border:2px solid var(--border);border-radius:16px;padding:14px 10px;
+  text-align:center;box-shadow:0 3px 14px var(--shadow);
+}
+.sum-card .sc-icon{font-size:1.5rem;margin-bottom:6px;}
+.sum-card .sc-val{font-family:'Nunito',sans-serif;font-size:1.6rem;font-weight:900;color:var(--blue);}
+.sum-card .sc-lbl{font-size:0.72rem;color:var(--text-lt);text-transform:uppercase;letter-spacing:1px;font-weight:600;}
+
+.discussion-box{
+  background:var(--surface);border:2px solid var(--border);border-radius:20px;
+  padding:24px;margin-bottom:24px;text-align:left;box-shadow:0 4px 18px var(--shadow);
+}
+.discussion-box h3{
+  font-family:'Nunito',sans-serif;font-size:1rem;font-weight:800;color:var(--blue);
+  text-transform:uppercase;letter-spacing:1.5px;margin-bottom:16px;
+  display:flex;align-items:center;gap:8px;
+}
+.dq-item{
+  display:flex;align-items:flex-start;gap:12px;padding:12px 14px;
+  background:var(--blue-lt);border-radius:12px;margin-bottom:8px;
+  font-size:0.88rem;color:var(--text-md);line-height:1.6;font-weight:500;
+}
+.dq-item:last-child{margin-bottom:0;}
+.dq-num{
+  min-width:24px;height:24px;border-radius:50%;background:var(--blue);color:white;
+  display:flex;align-items:center;justify-content:center;font-size:0.7rem;font-weight:800;flex-shrink:0;margin-top:1px;
+}
+
+.result-btns{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;}
+.btn-outline{
+  background:transparent;border:2.5px solid var(--blue);color:var(--blue);
+  border-radius:50px;padding:13px 36px;font-size:0.95rem;font-weight:700;
+  font-family:'Inter',sans-serif;cursor:pointer;transition:all 0.2s;
+}
+.btn-outline:hover{background:var(--blue-lt);}
+
+/* ======= HEADER BAR ======= */
+.game-header{
+  display:flex;align-items:center;justify-content:space-between;
+  background:var(--surface);border:2px solid var(--border);border-radius:16px;
+  padding:12px 18px;margin-bottom:20px;box-shadow:0 2px 12px var(--shadow);
+}
+.gh-logo{display:flex;align-items:center;gap:8px;}
+.gh-activity{font-family:'Nunito',sans-serif;font-size:0.78rem;font-weight:800;color:var(--blue);letter-spacing:1.5px;text-transform:uppercase;}
+.gh-score-pill{
+  background:var(--yel-lt);border:1.5px solid var(--yellow);border-radius:50px;
+  padding:5px 14px;font-family:'Nunito',sans-serif;font-size:0.85rem;font-weight:800;color:var(--yel-dk);
+}
+
+@media(max-width:600px){
+  .intro-cards{grid-template-columns:1fr;}
+  .risk-btns{flex-direction:column;}
+  .summary-grid{grid-template-columns:repeat(2,1fr);}
+  .score-display{flex-direction:column;gap:8px;}
+}
+</style>
+</head>
+<body>
+
+<!-- ===================== INTRO SCREEN ===================== -->
+<div class="screen" id="screen-intro">
+  <div class="logo-wrap">
+    <svg width="160" height="56" viewBox="0 0 160 56" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <ellipse cx="26" cy="28" rx="19" ry="19" stroke="#FFC107" stroke-width="5" fill="none"/>
+      <circle cx="30" cy="13" r="4" fill="#FF6B2B"/>
+      <text x="48" y="38" font-family="Arial Rounded MT Bold, Arial, sans-serif" font-size="26" font-weight="900" fill="#1A8FE3">iSchool</text>
+    </svg>
+  </div>
+
+  <div class="badge-intro"><span class="dot"></span>Cybersecurity Activity</div>
+
+  <h1 class="game-title">Vulnerability <span>Detective</span></h1>
+  <p class="game-sub">Fix It or Risk It? — Spot the weakness, rate the risk, suggest the fix!</p>
+
+  <div class="intro-cards">
+    <div class="icard">
+      <span class="ic-icon">🔍</span>
+      <div class="ic-title">Find the Weakness</div>
+      <div class="ic-desc">Read each situation and identify the cybersecurity vulnerability hidden inside.</div>
+    </div>
+    <div class="icard">
+      <span class="ic-icon">⚠️</span>
+      <div class="ic-title">Rate the Risk</div>
+      <div class="ic-desc">Decide if the risk is Low, Medium, or High based on how dangerous it is.</div>
+    </div>
+    <div class="icard">
+      <span class="ic-icon">🛡️</span>
+      <div class="ic-title">Suggest a Fix</div>
+      <div class="ic-desc">Choose the best security fix to protect against the vulnerability.</div>
+    </div>
+  </div>
+
+  <div class="role-box">
+    <p>"Today, you are <strong>cybersecurity detectives</strong>. I will give you different situations where something is wrong or unsafe. Your mission is to find the vulnerability, decide how dangerous it is, and suggest a smart fix."</p>
+  </div>
+
+  <button class="btn-primary" onclick="startActivity()">Start Investigation</button>
+</div>
+
+<!-- ===================== GAME SCREEN ===================== -->
+<div class="screen hidden" id="screen-game">
+
+  <!-- Header -->
+  <div class="game-header">
+    <div class="gh-logo">
+      <svg width="80" height="28" viewBox="0 0 80 28" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <ellipse cx="13" cy="14" rx="10" ry="10" stroke="#FFC107" stroke-width="3" fill="none"/>
+        <circle cx="15.5" cy="6.5" r="2" fill="#FF6B2B"/>
+        <text x="25" y="19" font-family="Arial Rounded MT Bold, Arial, sans-serif" font-size="13" font-weight="900" fill="#1A8FE3">iSchool</text>
+      </svg>
+      <span class="gh-activity">Vulnerability Detective</span>
+    </div>
+    <div class="gh-score-pill" id="score-pill">Score: 0 pts</div>
+  </div>
+
+  <!-- Progress -->
+  <div class="progress-wrap">
+    <div class="progress-header">
+      <span class="progress-label">Investigation Progress</span>
+      <span class="progress-count" id="progress-count">Situation 1 of 6</span>
+    </div>
+    <div class="progress-bar-bg"><div class="progress-bar-fill" id="progress-bar" style="width:0%"></div></div>
+  </div>
+
+  <!-- Situation Card -->
+  <div class="situation-card" id="sit-card">
+    <div class="sit-header">
+      <div class="sit-num" id="sit-num">1</div>
+      <div class="sit-meta">
+        <div class="sit-eyebrow">Situation</div>
+        <div class="sit-title" id="sit-title">Loading...</div>
+      </div>
+    </div>
+    <div class="sit-body" id="sit-body">Loading situation...</div>
+
+    <!-- Step 1: Risk Level -->
+    <div class="step-section">
+      <div class="step-label">
+        <div class="step-num">1</div>
+        RISK LEVEL — How dangerous is this?
+      </div>
+      <div class="risk-btns">
+        <button class="risk-btn low" id="btn-low" onclick="selectRisk('low')">
+          <span class="rb-icon">🟢</span> Low Risk
+        </button>
+        <button class="risk-btn med" id="btn-med" onclick="selectRisk('medium')">
+          <span class="rb-icon">🟡</span> Medium Risk
+        </button>
+        <button class="risk-btn high" id="btn-high" onclick="selectRisk('high')">
+          <span class="rb-icon">🔴</span> High Risk
+        </button>
+      </div>
+    </div>
+
+    <!-- Step 2: Fix -->
+    <div class="step-section">
+      <div class="step-label">
+        <div class="step-num">2</div>
+        THE FIX — What should we do?
+      </div>
+      <div class="fix-options" id="fix-options">
+        <!-- populated by JS -->
+      </div>
+    </div>
+
+    <button class="btn-submit" id="btn-submit" onclick="submitAnswer()" disabled>Submit Investigation</button>
+  </div>
+
+  <!-- Feedback -->
+  <div class="feedback-panel" id="feedback-panel">
+    <div class="fb-header">
+      <div class="fb-icon" id="fb-icon"></div>
+      <div class="fb-title" id="fb-title"></div>
+    </div>
+    <div class="fb-answer">
+      <div class="fa-lbl">Weakness Identified</div>
+      <div class="fa-val" id="fb-weakness"></div>
+    </div>
+    <div class="fb-answer">
+      <div class="fa-lbl">Risk Level</div>
+      <div class="fa-val" id="fb-risk"></div>
+    </div>
+    <div class="fb-answer">
+      <div class="fa-lbl">Correct Fix</div>
+      <div class="fa-val" id="fb-fix"></div>
+    </div>
+    <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;margin-top:10px;">
+      <div class="points-badge" id="fb-points">+0 pts</div>
+      <button class="btn-next" style="width:auto;padding:11px 28px;" onclick="nextSituation()">Next Situation →</button>
+    </div>
+  </div>
+
+</div>
+
+<!-- ===================== RESULTS SCREEN ===================== -->
+<div class="screen hidden" id="screen-results">
+
+  <div style="text-align:center;margin-bottom:10px;">
+    <svg width="120" height="44" viewBox="0 0 120 44" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <ellipse cx="20" cy="22" rx="15" ry="15" stroke="#FFC107" stroke-width="4" fill="none"/>
+      <circle cx="23" cy="10" r="3" fill="#FF6B2B"/>
+      <text x="37" y="30" font-family="Arial Rounded MT Bold, Arial, sans-serif" font-size="20" font-weight="900" fill="#1A8FE3">iSchool</text>
+    </svg>
+  </div>
+
+  <div class="result-badge-wrap">
+    <div class="result-icon" id="result-icon">🏆</div>
+    <div class="result-rank" id="result-rank">Master <span>Detective</span></div>
+    <p class="result-sub" id="result-sub">Outstanding investigation work!</p>
+  </div>
+
+  <div class="score-display">
+    <div class="score-num" id="final-score">0</div>
+    <div class="score-label">
+      <div class="sl-main">Points Earned</div>
+      <div class="sl-sub" id="final-correct">0 out of 6 correct</div>
+    </div>
+  </div>
+
+  <div class="summary-grid">
+    <div class="sum-card">
+      <div class="sc-icon">✅</div>
+      <div class="sc-val" id="sum-correct">0</div>
+      <div class="sc-lbl">Correct</div>
+    </div>
+    <div class="sum-card">
+      <div class="sc-icon">⚠️</div>
+      <div class="sc-val" id="sum-partial">0</div>
+      <div class="sc-lbl">Partial</div>
+    </div>
+    <div class="sum-card">
+      <div class="sc-icon">🔍</div>
+      <div class="sc-val">6</div>
+      <div class="sc-lbl">Situations</div>
+    </div>
+  </div>
+
+  <div class="discussion-box">
+    <h3>💬 Discussion Questions</h3>
+    <div class="dq-item"><div class="dq-num">1</div>Which vulnerability was the most dangerous? Why?</div>
+    <div class="dq-item"><div class="dq-num">2</div>Why can small mistakes become big security problems?</div>
+    <div class="dq-item"><div class="dq-num">3</div>Why should organizations fix high-risk vulnerabilities first?</div>
+  </div>
+
+  <div class="result-btns">
+    <button class="btn-primary" onclick="restartActivity()">Play Again</button>
+    <button class="btn-outline" onclick="goIntro()">Back to Intro</button>
+  </div>
+</div>
+
+<script>
+// ===================== DATA =====================
+const SITUATIONS = [
+  {
+    id: 1,
+    title: 'School Website Data',
+    body: 'A school website shows students\' first names and class names in a public page that anyone on the internet can view — no login required.',
+    weakness: 'Personal information (names and class data) is visible online to the public.',
+    riskLevel: ['medium'],
+    riskLabel: 'Medium Risk',
+    riskClass: 'med',
+    fix: 'Hide student information or make the page private with login protection.',
+    fixes: [
+      { text: 'Allow anyone to search and download student records.', correct: false },
+      { text: 'Hide student information or make the page private.', correct: true },
+      { text: 'Add more student details like addresses to make it helpful.', correct: false },
+      { text: 'Remove the school website entirely.', correct: false },
+    ]
+  },
+  {
+    id: 2,
+    title: 'Plaintext Passwords',
+    body: 'A popular gaming website stores all user passwords exactly as typed — as plain, readable text — in their database. Anyone who accesses the database can read every password.',
+    weakness: 'Passwords are stored as plain text without any encryption or hashing.',
+    riskLevel: ['high'],
+    riskLabel: 'High Risk',
+    riskClass: 'high',
+    fix: 'Store passwords securely using hashing (e.g., bcrypt) so they cannot be read if stolen.',
+    fixes: [
+      { text: 'Keep storing passwords as plain text but limit who can see them.', correct: false },
+      { text: 'Delete all passwords and make the website login-free.', correct: false },
+      { text: 'Store passwords securely using encryption or hashing.', correct: true },
+      { text: 'Display passwords on the user profile page for easy access.', correct: false },
+    ]
+  },
+  {
+    id: 3,
+    title: 'Weak Password',
+    body: 'A student uses "password123" as their password for their school account — the same account that connects to grades, emails, and assignments.',
+    weakness: 'A weak, easily guessable password is being used for an important account.',
+    riskLevel: ['high'],
+    riskLabel: 'High Risk',
+    riskClass: 'high',
+    fix: 'Use a strong password with a mix of uppercase, lowercase, numbers, and symbols (e.g., !Tr0pic@l9).',
+    fixes: [
+      { text: 'Change to a slightly different weak password like "school2024".', correct: false },
+      { text: 'Use a strong password with letters, numbers, and symbols.', correct: true },
+      { text: 'Share the password with a trusted friend for backup.', correct: false },
+      { text: 'Use the same password on all websites for convenience.', correct: false },
+    ]
+  },
+  {
+    id: 4,
+    title: 'Outdated School Computer',
+    body: 'A school computer has not received any software updates or security patches for over a year. Students still use it daily for lessons and submitting work.',
+    weakness: 'The computer is missing critical security updates and patches, leaving known vulnerabilities unaddressed.',
+    riskLevel: ['medium', 'high'],
+    riskLabel: 'Medium or High Risk',
+    riskClass: 'med',
+    fix: 'Install all pending updates and security patches immediately to close known vulnerabilities.',
+    fixes: [
+      { text: 'Turn off the computer\'s internet connection to avoid updates.', correct: false },
+      { text: 'Install updates and security patches to protect the system.', correct: true },
+      { text: 'Delete old files to free space — this fixes security issues.', correct: false },
+      { text: 'Let students only use it for offline tasks with no fix needed.', correct: false },
+    ]
+  },
+  {
+    id: 5,
+    title: 'Unlimited Login Attempts',
+    body: 'A website allows users to try passwords as many times as they want with no lockout, no delay, and no CAPTCHA. An attacker can run automated software to try thousands of passwords.',
+    weakness: 'There is no limit on login attempts, allowing brute-force password attacks.',
+    riskLevel: ['high'],
+    riskLabel: 'High Risk',
+    riskClass: 'high',
+    fix: 'Add account lockout after a few failed attempts or limit login attempts with CAPTCHA and delays.',
+    fixes: [
+      { text: 'Require users to change their password every day.', correct: false },
+      { text: 'Block all users from logging in to prevent attacks.', correct: false },
+      { text: 'Send an email notification after every login attempt.', correct: false },
+      { text: 'Add account lockout or limit login attempts with CAPTCHA.', correct: true },
+    ]
+  },
+  {
+    id: 6,
+    title: 'Insecure Password Reset',
+    body: 'A mobile app allows anyone to reset another user\'s password just by entering their email address — no verification code, no security question, no identity check at all.',
+    weakness: 'The password reset system has no identity verification, allowing anyone to take over any account.',
+    riskLevel: ['high'],
+    riskLabel: 'High Risk',
+    riskClass: 'high',
+    fix: 'Add identity verification before allowing any password reset (e.g., OTP code sent to the user\'s phone or email).',
+    fixes: [
+      { text: 'Remove the password reset feature completely.', correct: false },
+      { text: 'Allow password resets but send a notification to the account holder.', correct: false },
+      { text: 'Add identity verification (OTP or security question) before password reset.', correct: true },
+      { text: 'Let users choose any new password instantly without verification.', correct: false },
+    ]
+  }
+];
+
+// ===================== STATE =====================
+let state = {
+  currentIdx: 0,
+  selectedRisk: null,
+  selectedFix: null,
+  score: 0,
+  correct: 0,
+  partial: 0,
+  answered: false
+};
+
+// ===================== INIT =====================
+function startActivity() {
+  document.getElementById('screen-intro').classList.add('hidden');
+  document.getElementById('screen-game').classList.remove('hidden');
+  state = { currentIdx: 0, selectedRisk: null, selectedFix: null, score: 0, correct: 0, partial: 0, answered: false };
+  loadSituation(0);
+}
+
+function goIntro() {
+  document.getElementById('screen-results').classList.add('hidden');
+  document.getElementById('screen-intro').classList.remove('hidden');
+}
+
+function restartActivity() {
+  document.getElementById('screen-results').classList.add('hidden');
+  document.getElementById('screen-game').classList.remove('hidden');
+  state = { currentIdx: 0, selectedRisk: null, selectedFix: null, score: 0, correct: 0, partial: 0, answered: false };
+  loadSituation(0);
+}
+
+function loadSituation(idx) {
+  const sit = SITUATIONS[idx];
+  state.selectedRisk = null;
+  state.selectedFix = null;
+  state.answered = false;
+
+  // Progress
+  const pct = (idx / SITUATIONS.length) * 100;
+  document.getElementById('progress-bar').style.width = pct + '%';
+  document.getElementById('progress-count').textContent = `Situation ${idx + 1} of ${SITUATIONS.length}`;
+  document.getElementById('score-pill').textContent = `Score: ${state.score} pts`;
+
+  // Situation content
+  document.getElementById('sit-num').textContent = sit.id;
+  document.getElementById('sit-title').textContent = sit.title;
+  document.getElementById('sit-body').textContent = sit.body;
+
+  // Reset risk buttons
+  document.querySelectorAll('.risk-btn').forEach(b => b.classList.remove('selected'));
+
+  // Build fix options (shuffled slightly)
+  const fixContainer = document.getElementById('fix-options');
+  fixContainer.innerHTML = '';
+  const shuffled = [...sit.fixes].sort(() => Math.random() - 0.5);
+  shuffled.forEach((fix, i) => {
+    const btn = document.createElement('button');
+    btn.className = 'fix-opt';
+    btn.textContent = fix.text;
+    btn.dataset.correct = fix.correct;
+    btn.onclick = () => selectFix(btn);
+    fixContainer.appendChild(btn);
+  });
+
+  // Hide feedback
+  const fb = document.getElementById('feedback-panel');
+  fb.className = 'feedback-panel';
+
+  // Enable submit button (will be enabled when both selections made)
+  document.getElementById('btn-submit').disabled = true;
+
+  // Animate card
+  const card = document.getElementById('sit-card');
+  card.style.animation = 'none';
+  card.offsetHeight; // reflow
+  card.style.animation = 'slideIn 0.4s cubic-bezier(0.34,1.56,0.64,1)';
+}
+
+function selectRisk(level) {
+  state.selectedRisk = level;
+  document.querySelectorAll('.risk-btn').forEach(b => b.classList.remove('selected'));
+  document.getElementById('btn-' + level.replace('medium','med')).classList.add('selected');
+  checkEnableSubmit();
+}
+
+function selectFix(btn) {
+  document.querySelectorAll('.fix-opt').forEach(b => b.classList.remove('selected'));
+  btn.classList.add('selected');
+  state.selectedFix = btn.dataset.correct === 'true';
+  checkEnableSubmit();
+}
+
+function checkEnableSubmit() {
+  const canSubmit = state.selectedRisk !== null && state.selectedFix !== null;
+  document.getElementById('btn-submit').disabled = !canSubmit;
+}
+
+function submitAnswer() {
+  if (state.answered) return;
+  state.answered = true;
+
+  const sit = SITUATIONS[state.currentIdx];
+  const riskCorrect = sit.riskLevel.includes(state.selectedRisk);
+  const fixCorrect = state.selectedFix === true;
+  const bothCorrect = riskCorrect && fixCorrect;
+  const partialCorrect = riskCorrect || fixCorrect;
+
+  let pointsEarned = 0;
+  if (bothCorrect) { pointsEarned = 20; state.correct++; }
+  else if (partialCorrect) { pointsEarned = 10; state.partial++; }
+
+  state.score += pointsEarned;
+
+  // Show feedback
+  const fb = document.getElementById('feedback-panel');
+  fb.className = 'feedback-panel show ' + (bothCorrect ? 'correct' : partialCorrect ? 'correct' : 'wrong');
+
+  const fbIcon = document.getElementById('fb-icon');
+  const fbTitle = document.getElementById('fb-title');
+  if (bothCorrect) {
+    fbIcon.className = 'fb-icon c';
+    fbIcon.textContent = '✓';
+    fbTitle.className = 'fb-title c';
+    fbTitle.textContent = 'Excellent Detective Work!';
+    fb.className = 'feedback-panel show correct';
+  } else if (partialCorrect) {
+    fbIcon.className = 'fb-icon c';
+    fbIcon.textContent = '~';
+    fbTitle.className = 'fb-title c';
+    fbTitle.textContent = 'Good Thinking! Check the full answer below.';
+    fb.className = 'feedback-panel show correct';
+  } else {
+    fbIcon.className = 'fb-icon w';
+    fbIcon.textContent = '✗';
+    fbTitle.className = 'fb-title w';
+    fbTitle.textContent = 'Not Quite — Here\'s the Answer!';
+    fb.className = 'feedback-panel show wrong';
+  }
+
+  // Build risk badge
+  const riskClasses = { low: 'low', medium: 'med', high: 'high' };
+  document.getElementById('fb-weakness').textContent = sit.weakness;
+  document.getElementById('fb-risk').innerHTML = `<span class="fa-risk ${sit.riskClass}">${sit.riskLabel}</span>`;
+  document.getElementById('fb-fix').textContent = sit.fix;
+  document.getElementById('fb-points').textContent = `+${pointsEarned} pts`;
+  document.getElementById('score-pill').textContent = `Score: ${state.score} pts`;
+
+  // Highlight correct fix option
+  document.querySelectorAll('.fix-opt').forEach(b => {
+    if (b.dataset.correct === 'true') {
+      b.style.background = 'var(--green-lt)';
+      b.style.borderColor = 'var(--green)';
+      b.style.color = 'var(--green)';
+      b.style.fontWeight = '700';
+    }
+  });
+
+  // Check if last
+  const isLast = state.currentIdx === SITUATIONS.length - 1;
+  document.querySelector('.btn-next').textContent = isLast ? 'See Results →' : 'Next Situation →';
+
+  // Disable inputs
+  document.getElementById('btn-submit').disabled = true;
+  document.querySelectorAll('.risk-btn').forEach(b => { b.style.pointerEvents='none'; });
+}
+
+function nextSituation() {
+  if (state.currentIdx < SITUATIONS.length - 1) {
+    state.currentIdx++;
+    loadSituation(state.currentIdx);
+  } else {
+    showResults();
+  }
+}
+
+function showResults() {
+  document.getElementById('screen-game').classList.add('hidden');
+  document.getElementById('screen-results').classList.remove('hidden');
+
+  const total = SITUATIONS.length;
+  const correct = state.correct;
+  const score = state.score;
+
+  document.getElementById('final-score').textContent = score;
+  document.getElementById('final-correct').textContent = `${correct} out of ${total} fully correct`;
+  document.getElementById('sum-correct').textContent = correct;
+  document.getElementById('sum-partial').textContent = state.partial;
+  document.getElementById('progress-bar').style.width = '100%';
+
+  // Rank
+  let icon, rank, sub;
+  if (correct >= 5) { icon = '🏆'; rank = 'Master <span>Detective</span>'; sub = 'Outstanding! You have a top-level cybersecurity mindset.'; }
+  else if (correct >= 3) { icon = '🔍'; rank = 'Senior <span>Detective</span>'; sub = 'Great work! You identified most vulnerabilities correctly.'; }
+  else { icon = '🕵️'; rank = 'Junior <span>Detective</span>'; sub = 'Good start! Review the answers and try again to improve.'; }
+
+  document.getElementById('result-icon').textContent = icon;
+  document.getElementById('result-rank').innerHTML = rank;
+  document.getElementById('result-sub').textContent = sub;
+}
+</script>
+</body>
+</html>
